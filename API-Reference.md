@@ -109,12 +109,13 @@ Mounted at `/api/v1/instances/:instanceId/certificates`. All endpoints `requireO
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| GET | /api/v1/instances/:instanceId/certificates | requireOwner | List certificates. |
+| GET | /api/v1/instances/:instanceId/certificates | requireOwner | List certificates; each row carries, derived from the PEM (never returned), `validFrom`, `subjectDn`, `sanDns` and `possessionVerifiedAt`. |
 | GET | /api/v1/instances/:instanceId/certificates/expiring | requireOwner | Certificates expiring within 90 days. |
 | POST | /api/v1/instances/:instanceId/certificates/preview | requireOwner | Parse a PEM without storing it (subject, expiry, DSF fingerprint, issuer checks). |
 | POST | /api/v1/instances/:instanceId/certificates | requireOwner | Upload a PEM certificate (201). |
 | DELETE | /api/v1/instances/:instanceId/certificates/:cid | requireOwner | Delete a certificate → `{ deleted: true }`. |
 | POST | /api/v1/instances/:instanceId/certificates/:cid/renew | requireOwner | Replace/renew a certificate's PEM; the new certificate inherits the purpose flags. |
+| POST | /api/v1/instances/:instanceId/certificates/:cid/verify-possession | requireOwner | Proof of private-key possession: the browser must present certificate `:cid` as TLS client certificate on this request (read from the trusted proxy headers `X-Client-Cert` / `X-Client-Verify` / `X-Proxy-Auth`). Sets `possessionVerifiedAt` and returns the certificate. `409 NO_CLIENT_CERTIFICATE` when none is presented, `409 CLIENT_CERTIFICATE_MISMATCH` when it is another certificate, `404 CERTIFICATE_NOT_FOUND`. A certificate login sets the same timestamp. Informational: not part of the approval snapshot. |
 | PATCH | /api/v1/instances/:instanceId/certificates/:cid/purpose | requireOwner | Body `{ publishInAllowlist?, useForLogin? }` (at least one): per certificate, publish the thumbprint in the allow list and/or use it for login → the certificate (also carries both flags in the list). Applies with the next approved request (the approval snapshot stores both). Submitting an approval fails with `NO_PUBLISHED_CERTIFICATE` when certificates exist but none is published. |
 
 POST body (`createCertificateSchema`): `{ pem }` — must contain `-----BEGIN CERTIFICATE-----`. PEM containing private-key material is rejected with `400 PRIVATE_KEY_REJECTED`; PEM content is never logged.
@@ -444,7 +445,7 @@ Mounted at `/api/v1/instances/:instanceId/download` and `/api/v1/download`.
 | GET | /api/v1/instances/:instanceId/download/full-bundle | requireAuth | Network-wide FHIR bundle (audited). Returns `application/fhir+json` attachment. |
 | GET | /api/v1/instances/:instanceId/download/bundle | requireOwner | Per-endpoint signed bundle of the current version. Query `?endpointId=` (required), `&version=<n>` (optional, an older version; 404 if unknown). Signature, content-hash and `X-Bundle-Version` headers. |
 | GET | /api/v1/instances/:id/bundle-history | requireOwner | Versions a site can download for one endpoint. Query `?endpointId=` (required, must belong to the instance), `&limit=`. → `{ data: [{ versionNumber, createdAt, triggeredBy, notes, isCurrent }] }`, newest first. |
-| GET | /api/v1/instances/:instanceId/download/ip-address-list | requireAuth | Excel (`.xlsx`) export of all allow-listed IPs. |
+| GET | /api/v1/instances/:instanceId/download/ip-address-list | requireAuth | Excel (`.xlsx`) export of all allow-listed IPs; `?format=csv` returns the same rows as UTF-8 CSV (BOM, CRLF). |
 | GET | /api/v1/download/ip-address-list | requireAuth | Same export without instance scope. |
 | GET | /api/v1/download/full-bundle | requireAuth | Network-wide bundle without instance scope. |
 | GET | /api/v1/download/bundle | requireOwner | Bundle route also reachable without instance scope (requires `endpointId`). |
