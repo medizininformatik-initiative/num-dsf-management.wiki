@@ -26,7 +26,7 @@ bash scripts/generate-keys.sh
 ## Authentication
 
 ### "I lost my TOTP device"
-Use one of your 10 backup codes. Each code works once. If all are used, an operator has to reset your TOTP on the server (for admins see `scripts/admin-cert.sh totp-reset` in the [Deployment guide](https://github.com/medizininformatik-initiative/num-dsf-management/blob/main/docs/DEPLOYMENT.md)).
+Use one of your 10 backup codes. Each code works once. If all are used and you are an admin, ask another admin to request a reset under User Management ([Admin guide](Admin-Guide#resetting-a-colleagues-totp)); a third admin from a different site than the requester has to approve it. Only if that is not possible, an operator can reset your TOTP on the server with `scripts/admin-cert.sh totp-reset` (see the [Deployment guide](https://github.com/medizininformatik-initiative/num-dsf-management/blob/main/docs/DEPLOYMENT.md)).
 
 ### "My browser has no client certificate" (certificate sign-in)
 Build a `.p12` from your DSF client certificate and its private key and import it into the browser. The sign-in page shows the commands and the steps per browser; the same text is in [Site automation](https://github.com/medizininformatik-initiative/num-dsf-management/blob/main/docs/automation.md#no-certificate-in-your-browser). Never upload the private key to the portal.
